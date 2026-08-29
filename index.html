@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>ابزار تجزیه سنی مطالبات — رز اسکین</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<style>
+  :root{
+    --teal-900:#123b44; --teal-800:#16505c; --teal-700:#1f6b78; --teal-600:#238197;
+    --gold-500:#e0a640; --gold-600:#c8892a;
+    --bg:#f4efe6; --card:#ffffff; --ink:#1e2a2c; --ink-soft:#5b6a6d; --line:#e4ddce;
+    --good:#3f9a5e; --warn:#d98a2b; --bad:#c1533f;
+    --radius:18px; --shadow:0 10px 30px -12px rgba(18,59,68,.25);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Vazirmatn',Tahoma,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 100% -10%, #fff6e4 0%, transparent 60%),
+      radial-gradient(1000px 700px at -10% 110%, #e6f3f2 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink); min-height:100vh; padding:18px 12px 60px;
+  }
+  .shell{max-width:920px; margin:0 auto;}
+
+  /* ---- cover ---- */
+  .cover{
+    background:linear-gradient(135deg,var(--teal-900),var(--teal-700));
+    border-radius:22px; padding:34px 26px; color:#fff; text-align:center;
+    box-shadow:var(--shadow); margin-bottom:22px; position:relative; overflow:hidden;
+  }
+  .cover::before{
+    content:'';position:absolute;inset:0;
+    background:radial-gradient(500px 300px at 90% -20%, rgba(224,166,64,.25), transparent 60%);
+  }
+  .cover .badge{
+    display:inline-block; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3);
+    padding:6px 16px; border-radius:99px; font-size:13px; font-weight:700; margin-bottom:14px;
+    position:relative;
+  }
+  .cover h1{font-size:26px; margin:0 0 6px; font-weight:800; position:relative;}
+  .cover p{font-size:14px; color:#cfe3e6; margin:4px 0 0; position:relative;}
+  .cover .rule{width:70px; height:3px; background:var(--gold-500); margin:16px auto; border-radius:99px; position:relative;}
+
+  /* ---- cards ---- */
+  .card{
+    background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+    padding:24px 22px; border:1px solid rgba(18,59,68,.05); margin-bottom:20px;
+  }
+  .card h2{
+    font-size:18px; color:var(--teal-900); margin:0 0 12px; font-weight:800;
+    display:flex; align-items:center; gap:8px;
+  }
+  .guide-steps{margin:0; padding:0; list-style:none;}
+  .guide-steps li{
+    display:flex; gap:12px; padding:10px 0; border-bottom:1px dashed var(--line); font-size:14px; line-height:1.9;
+  }
+  .guide-steps li:last-child{border-bottom:none;}
+  .guide-num{
+    min-width:28px; height:28px; border-radius:50%; background:var(--teal-700); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex-shrink:0;
+  }
+
+  /* ---- upload ---- */
+  .upload-grid{display:flex; flex-direction:column; gap:14px;}
+  .upload-box{
+    border:2px dashed var(--line); border-radius:14px; padding:16px; background:#fbf9f4; transition:.15s;
+  }
+  .upload-box.filled{border-color:var(--good); background:#f2faf4;}
+  .upload-box label{display:block; font-weight:700; font-size:14px; margin-bottom:8px; color:var(--teal-900);}
+  .upload-box input[type=file]{width:100%; font-family:inherit; font-size:13px;}
+  .upload-box .filename{font-size:12.5px; color:var(--good); margin-top:6px; font-weight:700;}
+  .date-row{display:flex; align-items:center; gap:10px; margin-top:6px;}
+  .date-row label{font-weight:700; font-size:14px; color:var(--teal-900); white-space:nowrap;}
+  .date-row input[type=text]{
+    flex:1; padding:10px 12px; border-radius:10px; border:1.5px solid var(--line); font-family:inherit; font-size:14px;
+  }
+  .btn{
+    width:100%; padding:15px 16px; border-radius:14px; border:none; font-family:inherit; font-size:15.5px;
+    font-weight:800; cursor:pointer; margin-top:16px; transition:.15s;
+    background:linear-gradient(135deg,var(--teal-700),var(--teal-900)); color:#fff;
+    box-shadow:0 10px 20px -10px rgba(18,59,68,.6);
+  }
+  .btn:hover{filter:brightness(1.08);}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+  .btn-gold{background:linear-gradient(135deg,var(--gold-500),var(--gold-600)); box-shadow:0 10px 20px -10px rgba(200,137,42,.6);}
+  .err-box{
+    background:#fdecea; border:1px solid #f3b8b0; color:#9c2b1f; border-radius:12px; padding:12px 14px;
+    font-size:13.5px; margin-top:12px; line-height:1.9; display:none;
+  }
+
+  /* ---- results ---- */
+  #results{display:none;}
+  .stat-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:6px;}
+  .stat{
+    background:#f7f4ec; border-radius:14px; padding:14px; text-align:center;
+  }
+  .stat .num{font-size:22px; font-weight:800; color:var(--teal-900);}
+  .stat .lbl{font-size:12px; color:var(--ink-soft); margin-top:4px;}
+  .stat.red .num{color:var(--bad);}
+  .stat.yellow .num{color:var(--warn);}
+
+  .priority-list{display:flex; flex-direction:column; gap:8px; margin-top:14px;}
+  .p-row{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    border-radius:12px; padding:12px 14px; border:1.5px solid var(--line); background:#fff;
+  }
+  .p-row.red{background:#fdecea; border-color:#f3b8b0;}
+  .p-row.yellow{background:#fff8ea; border-color:#f1ddad;}
+  .p-row .name{font-weight:700; font-size:14px; color:var(--ink);}
+  .p-row .sub{font-size:12px; color:var(--ink-soft); margin-top:2px;}
+  .p-row .amt{font-weight:800; font-size:14.5px; white-space:nowrap;}
+  .p-row.red .amt{color:var(--bad);}
+  .p-row.yellow .amt{color:var(--warn);}
+  .empty-note{font-size:13px; color:var(--ink-soft); text-align:center; padding:14px;}
+
+  .section-title{font-size:14.5px; font-weight:800; color:var(--teal-900); margin:18px 0 4px; display:flex; align-items:center; gap:6px;}
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:var(--teal-900); color:#fff; padding:10px 18px; border-radius:99px; font-size:13px;
+    box-shadow:0 10px 24px -10px rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:.25s; z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-6px);}
+  .spinner{
+    width:18px; height:18px; border:2.5px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%;
+    display:inline-block; animation:spin .7s linear infinite; vertical-align:middle; margin-inline-end:8px;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  footer{text-align:center; color:var(--ink-soft); font-size:11.5px; margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="cover">
+    <span class="badge">🌹 ویژه مجموعه رز اسکین</span>
+    <h1>ابزار تجزیه سنی مطالبات و اولویت پیگیری هفتگی</h1>
+    <div class="rule"></div>
+    <p>دو فایل رو آپلود کنید، در چند ثانیه هم تجزیه سنی به‌روز رو دانلود کنید هم اولویت تماس این هفته رو ببینید.</p>
+  </div>
+
+  <div class="card">
+    <h2>📋 راهنمای خیلی سریع</h2>
+    <ul class="guide-steps">
+      <li><span class="guide-num">۱</span><span>از سپیدار، خروجی «فاکتورهای فروش» (همه سال‌ها) و خروجی «مانده حساب مشتریان» رو به‌صورت اکسل بگیرید.</span></li>
+      <li><span class="guide-num">۲</span><span>هر دو فایل رو همین‌جا آپلود کنید و تاریخ گزارش رو (پیش‌فرض همین امروز) چک کنید.</span></li>
+      <li><span class="guide-num">۳</span><span>دکمه «پردازش» رو بزنید — چیزی از سرور رد نمی‌شه، همه محاسبات همین‌جا توی مرورگرتونه.</span></li>
+      <li><span class="guide-num">۴</span><span>لیست اولویت پیگیری رو همین‌جا ببینید، و فایل اکسل کامل تجزیه سنی رو دانلود کنید.</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>📂 آپلود فایل‌های این هفته</h2>
+    <div class="upload-grid">
+      <div class="upload-box" id="box-invoices">
+        <label>فایل فاکتورهای فروش</label>
+        <input type="file" id="file-invoices" accept=".xlsx,.xls">
+        <div class="filename" id="fn-invoices"></div>
+      </div>
+      <div class="upload-box" id="box-balances">
+        <label>فایل مانده حساب مشتریان</label>
+        <input type="file" id="file-balances" accept=".xlsx,.xls">
+        <div class="filename" id="fn-balances"></div>
+      </div>
+      <div class="date-row">
+        <label>تاریخ گزارش:</label>
+        <input type="text" id="report-date" placeholder="1405-06-05">
+      </div>
+    </div>
+    <button class="btn" id="process-btn" disabled>پردازش کن</button>
+    <div class="err-box" id="err-box"></div>
+  </div>
+
+  <div id="results">
+    <div class="card">
+      <h2>📊 خلاصه وضعیت</h2>
+      <div class="stat-grid">
+        <div class="stat"><div class="num" id="stat-total">—</div><div class="lbl">کل مطالبات باز (تومان)</div></div>
+        <div class="stat"><div class="num" id="stat-count">—</div><div class="lbl">تعداد مشتری بدهکار</div></div>
+        <div class="stat red"><div class="num" id="stat-red">—</div><div class="lbl">🔴 بحرانی (بیش از ۶۰ روز)</div></div>
+        <div class="stat yellow"><div class="num" id="stat-yellow">—</div><div class="lbl">🟡 هشدار (۳۱ تا ۶۰ روز)</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>☎️ اولویت پیگیری این هفته</h2>
+      <div class="section-title">🔴 بحرانی — پیگیری مستقیم مدیرعامل/آقای شوقی، توقف نسیه جدید</div>
+      <div class="priority-list" id="list-red"></div>
+      <div class="section-title">🟡 هشدار — پیگیری توسط فروشنده، با ثبت نتیجه</div>
+      <div class="priority-list" id="list-yellow"></div>
+    </div>
+
+    <div class="card" id="review-card" style="display:none;">
+      <h2>⚠️ حساب‌های نیازمند بررسی دستی</h2>
+      <p style="font-size:13px;color:var(--ink-soft);line-height:1.9;margin-top:0;">این حساب‌ها مانده دارند اما فاکتورشان در فایل شما ناقص یا غایب است — ممکن است حساب داخلی/شخصی باشند یا مربوط به دوره قبل از داده فعلی. این‌ها را جدا از پیگیری معمول بررسی کنید.</p>
+      <div class="priority-list" id="list-review"></div>
+    </div>
+
+    <div class="card">
+      <h2>⬇️ خروجی کامل</h2>
+      <button class="btn btn-gold" id="download-btn">دانلود فایل اکسل تجزیه سنی</button>
+    </div>
+  </div>
+
+  <footer>محاسبات کاملاً در همین مرورگر انجام می‌شود؛ هیچ فایلی به سروری ارسال نمی‌شود.</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   ابزارهای پایه
+   ============================================================ */
+function normFa(s){
+  if(s===null||s===undefined) return '';
+  return String(s).replace(/ي/g,'ی').replace(/ك/g,'ک').trim();
+}
+const MONTH_CUM = [0,31,62,93,124,155,186,216,246,276,306,336];
+function jalOrd(dateVal){
+  if(dateVal===null||dateVal===undefined||dateVal==='') return null;
+  let s = String(dateVal).trim().split(' ')[0].replace(/-/g,'/');
+  const parts = s.split('/');
+  if(parts.length < 3) return null;
+  const y = parseInt(parts[0],10), m = parseInt(parts[1],10), d = parseInt(parts[2],10);
+  if(isNaN(y)||isNaN(m)||isNaN(d)||m<1||m>12) return null;
+  return y*365 + MONTH_CUM[m-1] + d;
+}
+function gregorianToJalali(gy, gm, gd){
+  const g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+  let jy = (gy <= 1600) ? 0 : 979;
+  gy -= (gy <= 1600) ? 621 : 1600;
+  const gy2 = (gm > 2) ? (gy + 1) : gy;
+  let days = (365*gy) + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100) + Math.floor((gy2+399)/400) - 80 + gd + g_d_m[gm-1];
+  jy += 33*Math.floor(days/12053);
+  days %= 12053;
+  jy += 4*Math.floor(days/1461);
+  days %= 1461;
+  if(days > 365){ jy += Math.floor((days-1)/365); days = (days-1)%365; }
+  let jm, jd;
+  if(days < 186){ jm = 1 + Math.floor(days/31); jd = 1 + (days%31); }
+  else { jm = 7 + Math.floor((days-186)/30); jd = 1 + ((days-186)%30); }
+  return [jy, jm, jd];
+}
+function todayJalaliStr(){
+  const t = new Date();
+  const [jy,jm,jd] = gregorianToJalali(t.getFullYear(), t.getMonth()+1, t.getDate());
+  return `${jy}-${String(jm).padStart(2,'0')}-${String(jd).padStart(2,'0')}`;
+}
+function fmtNum(n){ return Math.round(n).toLocaleString('en-US'); }
+
+function bucketOf(age){
+  if(age<=7) return '0-7 روز';
+  if(age<=15) return '8-15 روز';
+  if(age<=30) return '16-30 روز';
+  if(age<=60) return '31-60 روز';
+  return 'بیش از 60 روز';
+}
+function isRed(age){ return age > 60; }
+function isYellow(age){ return age > 30 && age <= 60; }
+
+/* ============================================================
+   خواندن فایل‌های ورودی (خام، بدون تبدیل واحد؛ تبدیل ریال->تومان در محاسبه نهایی)
+   ============================================================ */
+async function readWorkbookFromFile(file){
+  const buf = await file.arrayBuffer();
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buf);
+  return wb.worksheets[0];
+}
+
+function findHeaderRow(ws, requiredKeywordSets, maxScan){
+  maxScan = maxScan || 6;
+  for(let r=1; r<=Math.min(maxScan, ws.rowCount); r++){
+    const row = ws.getRow(r);
+    const cells = [];
+    row.eachCell({includeEmpty:false}, c => cells.push(normFa(c.value)));
+    const joined = cells.join('|');
+    for(const kwset of requiredKeywordSets){
+      if(kwset.every(kw => joined.indexOf(kw) !== -1)) return r;
+    }
+  }
+  return null;
+}
+
+function mapColumns(ws, headerRowIdx, colDefs){
+  // colDefs: {key: [keyword,...]} - first matching column wins
+  const row = ws.getRow(headerRowIdx);
+  const map = {};
+  row.eachCell({includeEmpty:false}, (cell, colNumber) => {
+    const val = normFa(cell.value);
+    for(const key in colDefs){
+      if(map[key] !== undefined) continue;
+      if(colDefs[key].some(kw => val.indexOf(kw) !== -1)){
+        map[key] = colNumber;
+      }
+    }
+  });
+  return map;
+}
+
+function parseInvoiceSheet(ws){
+  const headerRow = findHeaderRow(ws, [['کد'],['مشتری']], 6) || 1;
+  const cols = mapColumns(ws, headerRow, {
+    code: ['کد'],
+    name: ['نام مشتری', 'نام'],
+    amount: ['خالص', 'مبلغ'],
+    date: ['تاریخ'],
+  });
+  if(cols.name === undefined){
+    // fallback: any column with 'مشتری'
+    const row = ws.getRow(headerRow);
+    row.eachCell({includeEmpty:false}, (cell, colNumber) => {
+      if(cols.name===undefined && normFa(cell.value).indexOf('مشتری')!==-1 && colNumber!==cols.code) cols.name = colNumber;
+    });
+  }
+  const records = [];
+  for(let r=headerRow+1; r<=ws.rowCount; r++){
+    const row = ws.getRow(r);
+    const code = cols.code ? normFa(row.getCell(cols.code).value) : '';
+    if(!code) continue; // skip footer/total/blank rows
+    const amtRaw = cols.amount ? row.getCell(cols.amount).value : null;
+    const amt = typeof amtRaw === 'number' ? amtRaw : parseFloat(amtRaw);
+    if(isNaN(amt)) continue;
+    const name = cols.name ? normFa(row.getCell(cols.name).value) : code;
+    const dateRaw = cols.date ? row.getCell(cols.date).value : null;
+    let dateStr = dateRaw;
+    if(dateRaw instanceof Date) dateStr = null; // Sepidar Jalali dates come as text; a real Date object here means unexpected format
+    records.push({code, name, date: dateStr, amount: amt});
+  }
+  return records;
+}
+
+function parseBalanceSheet(ws){
+  const headerRow = findHeaderRow(ws, [['کد','مانده'],['کد','بدهکار']], 6);
+  if(!headerRow) throw new Error('ستون‌های «کد» و «مانده» در فایل مانده حساب پیدا نشد.');
+  const cols = mapColumns(ws, headerRow, {
+    code: ['کد'],
+    name: ['عنوان', 'نام'],
+    balance: ['مانده'],
+  });
+  const map = {};
+  for(let r=headerRow+1; r<=ws.rowCount; r++){
+    const row = ws.getRow(r);
+    const codeRaw = cols.code ? row.getCell(cols.code).value : null;
+    const code = normFa(codeRaw);
+    if(!code || code === 'جمع') continue;
+    const balRaw = cols.balance ? row.getCell(cols.balance).value : null;
+    const bal = typeof balRaw === 'number' ? balRaw : parseFloat(balRaw);
+    if(isNaN(bal)) continue;
+    const name = cols.name ? normFa(row.getCell(cols.name).value) : code;
+    map[code] = {name, balance: bal};
+  }
+  return map;
+}
+
+/* ============================================================
+   منطق FIFO تجزیه سنی
+   ============================================================ */
+function computeAging(invoices, balances, reportDateStr){
+  const reportOrd = jalOrd(reportDateStr);
+  if(reportOrd === null) throw new Error('تاریخ گزارش نامعتبر است. فرمت باید YYYY-MM-DD باشد.');
+
+  const byCustomer = {};
+  for(const inv of invoices){
+    const ord = jalOrd(inv.date);
+    if(ord === null) continue;
+    if(!byCustomer[inv.code]) byCustomer[inv.code] = [];
+    byCustomer[inv.code].push({ord, date: inv.date, amount: inv.amount});
+  }
+  for(const code in byCustomer) byCustomer[code].sort((a,b)=>a.ord-b.ord);
+
+  const tradeCustomers = [];
+  const invoiceDetail = [];
+  const reviewAccounts = [];
+
+  for(const code in balances){
+    const {name, balance} = balances[code];
+    const invs = byCustomer[code] || [];
+    const totalInvoiced = invs.reduce((s,x)=>s+x.amount,0);
+    if(invs.length === 0){
+      if(balance !== 0) reviewAccounts.push({code, name, balance, reason:'هیچ فاکتوری در فایل یافت نشد'});
+      continue;
+    }
+    const totalPaid = totalInvoiced - balance;
+    const gap = Math.max(0, balance - totalInvoiced); // پیش از داده فعلی
+    let cum = 0;
+    let oldestAge = 0;
+    let hasOpen = false;
+    for(const inv of invs){
+      cum += inv.amount;
+      const openAmt = Math.min(Math.max(cum - totalPaid, 0), inv.amount);
+      if(openAmt > 0.5){
+        hasOpen = true;
+        const age = reportOrd - inv.ord;
+        oldestAge = Math.max(oldestAge, age);
+        invoiceDetail.push({code, name, date: inv.date, invoiceAmt: inv.amount, openAmt, age, bucket: bucketOf(age)});
+      }
+    }
+    if(gap > 0){
+      reviewAccounts.push({code, name, balance, reason:'مانده بیشتر از مجموع فاکتورهای موجود — بخشی خارج از بازه داده', gap});
+    }
+    const trackableOpen = invs.reduce((s,x,idx)=>s, 0); // placeholder not used
+    const totalOpenTrackable = invoiceDetail.filter(d=>d.code===code).reduce((s,d)=>s+d.openAmt,0);
+    if(hasOpen || gap>0){
+      tradeCustomers.push({
+        code, name, balance,
+        trackableOpen: totalOpenTrackable,
+        gap,
+        oldestAge: gap>0 ? Math.max(oldestAge, 999999) : oldestAge,
+      });
+    }
+  }
+
+  tradeCustomers.sort((a,b)=> (b.trackableOpen+b.gap) - (a.trackableOpen+a.gap));
+  invoiceDetail.sort((a,b)=> b.age - a.age);
+
+  const bucketTotals = {'0-7 روز':0,'8-15 روز':0,'16-30 روز':0,'31-60 روز':0,'بیش از 60 روز':0};
+  for(const d of invoiceDetail) bucketTotals[d.bucket] += d.openAmt;
+
+  return {tradeCustomers, invoiceDetail, reviewAccounts, bucketTotals, reportOrd};
+}
+
+/* ============================================================
+   ساخت فایل خروجی اکسل (styled, با ExcelJS)
+   ============================================================ */
+const ACCENT = 'FF1F4E5F';
+const GREEN = 'FFC6EFCE', GREEN_F = 'FF006100';
+const YELLOW = 'FFFFEB9C', YELLOW_F = 'FF9C6500';
+const RED = 'FFFFC7CE', RED_F = 'FF9C0006';
+const PURPLE = 'FFE4D9F2', PURPLE_F = 'FF5B2D8E';
+const INPUT_FILL = 'FFFFF2A8';
+
+function styleHeaderRow(row){
+  row.eachCell(c => {
+    c.font = {bold:true, color:{argb:'FFFFFFFF'}, size:11};
+    c.fill = {type:'pattern', pattern:'solid', fgColor:{argb:ACCENT}};
+    c.alignment = {horizontal:'center', vertical:'middle', wrapText:true};
+    c.border = {top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};
+  });
+  row.height = 28;
+}
+function bucketFill(bucket){
+  if(bucket==='0-7 روز') return [GREEN, GREEN_F];
+  if(bucket==='8-15 روز' || bucket==='16-30 روز') return [YELLOW, YELLOW_F];
+  if(bucket==='31-60 روز' || bucket==='بیش از 60 روز') return [RED, RED_F];
+  if(bucket==='قدیمی‌تر از قابل‌ردیابی') return [PURPLE, PURPLE_F];
+  return [null,null];
+}
+
+async function buildOutputWorkbook(results, reportDateStr){
+  const wb = new ExcelJS.Workbook();
+  const RTOMAN = 10;
+
+  // ---- راهنما ----
+  const wsG = wb.addWorksheet('راهنما', {views:[{rightToLeft:true}]});
+  wsG.getColumn(2).width = 100;
+  wsG.getCell('B1').value = 'تجزیه سنی مطالبات — رز اسکین';
+  wsG.getCell('B1').font = {bold:true, size:16, color:{argb:ACCENT}};
+  wsG.getCell('B3').value = `تاریخ گزارش: ${reportDateStr}    |    همه مبالغ به تومان (تبدیل‌شده از ریال)`;
+  wsG.getCell('B3').font = {bold:true, size:11};
+  wsG.getCell('B5').value = 'روش محاسبه: مجموع دریافتی تخمینی هر مشتری = مجموع فاکتورهای موجود منهای مانده فعلی. با فرض FIFO (قدیمی‌ترین فاکتور اول تسویه می‌شود)، مانده باز هر فاکتور مشخص می‌شود.';
+  wsG.getCell('B5').font = {size:10.5};
+  wsG.getCell('B5').alignment = {wrapText:true, horizontal:'right'};
+  wsG.getCell('B7').value = 'بازه‌های سنی (محافظه‌کارانه، هفتگی): 0-7 طبیعی | 8-15 پیگیری معمول | 16-30 پیگیری فعال | 31-60 هشدار (زرد) | بیش از 60 بحرانی (قرمز).';
+  wsG.getCell('B7').font = {size:10.5};
+  wsG.getCell('B7').alignment = {wrapText:true, horizontal:'right'};
+  wsG.getCell('B9').value = 'حساب‌های شیت «نیازمند بررسی» یا فاکتور ندارند یا مانده‌شان بیشتر از فاکتورهای موجود است (احتمالاً داده قدیمی‌تر یا حساب غیرتجاری) — این‌ها را دستی بررسی کنید.';
+  wsG.getCell('B9').font = {size:10.5, color:{argb:RED_F}};
+  wsG.getCell('B9').alignment = {wrapText:true, horizontal:'right'};
+
+  // ---- خلاصه مشتریان ----
+  const wsS = wb.addWorksheet('خلاصه مشتریان', {views:[{rightToLeft:true}]});
+  wsS.columns = [
+    {header:'کد', key:'code', width:10},
+    {header:'نام مشتری', key:'name', width:28},
+    {header:'مانده کل (تومان)', key:'balance', width:18},
+    {header:'بخش قابل‌ردیابی باز (تومان)', key:'trackable', width:22},
+    {header:'قدیمی‌تر از قابل‌ردیابی (تومان)', key:'gap', width:24},
+    {header:'سن قدیمی‌ترین باز (روز)', key:'age', width:16},
+    {header:'وضعیت', key:'status', width:16},
+  ];
+  styleHeaderRow(wsS.getRow(1));
+  for(const c of results.tradeCustomers){
+    const bucket = c.gap>0 ? 'قدیمی‌تر از قابل‌ردیابی' : bucketOf(c.oldestAge);
+    const row = wsS.addRow({
+      code:c.code, name:c.name,
+      balance: Math.round(c.balance/RTOMAN),
+      trackable: Math.round(c.trackableOpen/RTOMAN),
+      gap: c.gap>0 ? Math.round(c.gap/RTOMAN) : '',
+      age: c.gap>0 ? 'قدیمی‌تر از داده' : c.oldestAge,
+      status: bucket,
+    });
+    const [fill,font] = bucketFill(bucket);
+    if(fill){ row.getCell('status').fill = {type:'pattern',pattern:'solid',fgColor:{argb:fill}}; row.getCell('status').font = {color:{argb:font}}; }
+    row.eachCell(c2=>{ c2.border = {top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}}; c2.alignment={horizontal:'center'};});
+    row.getCell('name').alignment = {horizontal:'right'};
+  }
+  wsS.autoFilter = {from:'A1', to:`G${wsS.rowCount}`};
+
+  // ---- جزئیات فاکتور به فاکتور ----
+  const wsD = wb.addWorksheet('جزئیات فاکتورها', {views:[{rightToLeft:true}]});
+  wsD.columns = [
+    {header:'کد', key:'code', width:10},
+    {header:'نام مشتری', key:'name', width:28},
+    {header:'تاریخ فاکتور', key:'date', width:14},
+    {header:'مبلغ فاکتور (تومان)', key:'amt', width:18},
+    {header:'مانده باز (تومان)', key:'open', width:18},
+    {header:'سن (روز)', key:'age', width:10},
+    {header:'وضعیت', key:'bucket', width:14},
+  ];
+  styleHeaderRow(wsD.getRow(1));
+  for(const d of results.invoiceDetail){
+    const row = wsD.addRow({code:d.code, name:d.name, date:d.date, amt:Math.round(d.invoiceAmt/RTOMAN), open:Math.round(d.openAmt/RTOMAN), age:d.age, bucket:d.bucket});
+    const [fill,font] = bucketFill(d.bucket);
+    if(fill){ row.getCell('bucket').fill = {type:'pattern',pattern:'solid',fgColor:{argb:fill}}; row.getCell('bucket').font = {color:{argb:font}}; }
+    row.eachCell(c2=>{ c2.border = {top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}}; c2.alignment={horizontal:'center'};});
+    row.getCell('name').alignment = {horizontal:'right'};
+  }
+  wsD.autoFilter = {from:'A1', to:`G${wsD.rowCount}`};
+
+  // ---- جمع‌بندی بازه سنی ----
+  const wsB = wb.addWorksheet('جمع‌بندی بازه سنی', {views:[{rightToLeft:true}]});
+  wsB.columns = [{header:'بازه سنی',key:'b',width:20},{header:'مبلغ (تومان)',key:'v',width:18},{header:'سهم',key:'p',width:12}];
+  styleHeaderRow(wsB.getRow(1));
+  const grand = Object.values(results.bucketTotals).reduce((s,v)=>s+v,0);
+  for(const b in results.bucketTotals){
+    const v = results.bucketTotals[b];
+    const row = wsB.addRow({b, v:Math.round(v/RTOMAN), p: grand? (v/grand):0});
+    row.getCell('p').numFmt = '0.0%';
+    const [fill,font] = bucketFill(b);
+    if(fill){ row.getCell('b').fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}}; row.getCell('b').font={color:{argb:font}}; }
+    row.eachCell(c2=>{ c2.border = {top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};});
+  }
+  const totRow = wsB.addRow({b:'جمع کل', v:Math.round(grand/RTOMAN), p:''});
+  totRow.font = {bold:true};
+
+  // ---- نیازمند بررسی ----
+  const wsR = wb.addWorksheet('نیازمند بررسی', {views:[{rightToLeft:true}]});
+  wsR.columns = [{header:'کد',key:'code',width:10},{header:'نام',key:'name',width:28},{header:'مانده (تومان)',key:'bal',width:18},{header:'دلیل',key:'reason',width:45}];
+  styleHeaderRow(wsR.getRow(1));
+  for(const a of results.reviewAccounts){
+    const row = wsR.addRow({code:a.code, name:a.name, bal:Math.round(a.balance/RTOMAN), reason:a.reason});
+    row.eachCell(c2=>{ c2.fill={type:'pattern',pattern:'solid',fgColor:{argb:RED}}; c2.border = {top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}}; c2.alignment={horizontal:'center'};});
+    row.getCell('name').alignment={horizontal:'right'}; row.getCell('reason').alignment={horizontal:'right'};
+  }
+
+  return wb;
+}
+
+/* ============================================================
+   وضعیت برنامه و رویدادها
+   ============================================================ */
+let state = {invWb:null, balWb:null, invoices:null, balances:null, results:null};
+
+document.getElementById('report-date').value = todayJalaliStr();
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function showErr(msg){
+  const box = document.getElementById('err-box');
+  box.textContent = msg; box.style.display = msg ? 'block' : 'none';
+}
+function updateProcessBtn(){
+  document.getElementById('process-btn').disabled = !(state.invFile && state.balFile);
+}
+
+document.getElementById('file-invoices').addEventListener('change', e=>{
+  state.invFile = e.target.files[0];
+  document.getElementById('fn-invoices').textContent = state.invFile ? '✓ '+state.invFile.name : '';
+  document.getElementById('box-invoices').classList.toggle('filled', !!state.invFile);
+  updateProcessBtn();
+});
+document.getElementById('file-balances').addEventListener('change', e=>{
+  state.balFile = e.target.files[0];
+  document.getElementById('fn-balances').textContent = state.balFile ? '✓ '+state.balFile.name : '';
+  document.getElementById('box-balances').classList.toggle('filled', !!state.balFile);
+  updateProcessBtn();
+});
+
+document.getElementById('process-btn').addEventListener('click', async ()=>{
+  showErr('');
+  const btn = document.getElementById('process-btn');
+  const originalText = btn.textContent;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>در حال پردازش...';
+  try{
+    const reportDateStr = document.getElementById('report-date').value.trim();
+    if(jalOrd(reportDateStr) === null){
+      throw new Error('تاریخ گزارش را به‌فرمت درست وارد کنید — مثال: 1405-06-05');
+    }
+    const wsInv = await readWorkbookFromFile(state.invFile);
+    const wsBal = await readWorkbookFromFile(state.balFile);
+    const invoices = parseInvoiceSheet(wsInv);
+    const balances = parseBalanceSheet(wsBal);
+    if(invoices.length === 0) throw new Error('هیچ ردیف فاکتور معتبری در فایل فاکتورها پیدا نشد. ستون‌های کد/مشتری/خالص/تاریخ را بررسی کنید.');
+    if(Object.keys(balances).length === 0) throw new Error('هیچ ردیف مانده معتبری در فایل مانده حساب پیدا نشد.');
+
+    const results = computeAging(invoices, balances, reportDateStr);
+    state.results = results; state.reportDateStr = reportDateStr;
+    renderResults(results);
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({behavior:'smooth'});
+    toast('پردازش با موفقیت انجام شد ✅');
+  }catch(err){
+    showErr('خطا: ' + err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = originalText;
+  }
+});
+
+function renderResults(results){
+  const grandOpen = Object.values(results.bucketTotals).reduce((s,v)=>s+v,0) + results.tradeCustomers.filter(c=>c.gap>0).reduce((s,c)=>s+c.gap,0);
+  document.getElementById('stat-total').textContent = fmtNum(grandOpen/10);
+  document.getElementById('stat-count').textContent = results.tradeCustomers.length;
+
+  const redList = [];
+  const yellowList = [];
+  for(const c of results.tradeCustomers){
+    const amt = (c.trackableOpen + c.gap)/10;
+    if(c.gap>0 || isRed(c.oldestAge)){
+      redList.push({name:c.name, amt, sub: c.gap>0 ? 'قدیمی‌تر از قابل‌ردیابی' : `${c.oldestAge} روز`});
+    } else if(isYellow(c.oldestAge)){
+      yellowList.push({name:c.name, amt, sub: `${c.oldestAge} روز`});
+    }
+  }
+  redList.sort((a,b)=>b.amt-a.amt);
+  yellowList.sort((a,b)=>b.amt-a.amt);
+
+  document.getElementById('stat-red').textContent = redList.length;
+  document.getElementById('stat-yellow').textContent = yellowList.length;
+
+  const redEl = document.getElementById('list-red');
+  redEl.innerHTML = redList.length ? redList.map(r=>`
+    <div class="p-row red"><div><div class="name">${r.name}</div><div class="sub">${r.sub}</div></div><div class="amt">${fmtNum(r.amt)} ت</div></div>
+  `).join('') : '<div class="empty-note">هیچ حساب بحرانی‌ای این هفته وجود ندارد 🎉</div>';
+
+  const yEl = document.getElementById('list-yellow');
+  yEl.innerHTML = yellowList.length ? yellowList.map(r=>`
+    <div class="p-row yellow"><div><div class="name">${r.name}</div><div class="sub">${r.sub}</div></div><div class="amt">${fmtNum(r.amt)} ت</div></div>
+  `).join('') : '<div class="empty-note">هیچ حساب زردی این هفته وجود ندارد</div>';
+
+  const reviewCard = document.getElementById('review-card');
+  const revEl = document.getElementById('list-review');
+  if(results.reviewAccounts.length){
+    reviewCard.style.display = 'block';
+    revEl.innerHTML = results.reviewAccounts.map(a=>`
+      <div class="p-row"><div><div class="name">${a.name}</div><div class="sub">${a.reason}</div></div><div class="amt">${fmtNum(a.balance/10)} ت</div></div>
+    `).join('');
+  } else {
+    reviewCard.style.display = 'none';
+  }
+}
+
+document.getElementById('download-btn').addEventListener('click', async ()=>{
+  if(!state.results){ toast('اول فایل‌ها را پردازش کنید'); return; }
+  const btn = document.getElementById('download-btn');
+  const original = btn.textContent;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>در حال ساخت فایل...';
+  try{
+    const wb = await buildOutputWorkbook(state.results, state.reportDateStr);
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], {type:'application/octet-stream'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `تجزیه-سنی-${state.reportDateStr}.xlsx`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('فایل دانلود شد ✅');
+  }catch(err){
+    toast('خطا در ساخت فایل: ' + err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = original;
+  }
+});
+</script>
+</body>
+</html>
